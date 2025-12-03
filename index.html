@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Công Cụ Tính Toán Giao Thông Thang Máy (Pro)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .input-label { font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.25rem; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+        .input-label:hover { color: #1d4ed8; }
+        .input-field { width: 100%; padding: 0.5rem; border: 1px solid #d1d5db; border-radius: 0.375rem; font-size: 0.875rem; transition: all 0.2s; }
+        .input-field:focus { outline: none; border-color: #2563eb; ring: 2px solid #93c5fd; }
+        .section-title { font-size: 1.1rem; font-weight: 700; color: #1e40af; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.5rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+        
+        /* Hiệu ứng highlight */
+        .highlight-text { background-color: #fef08a; padding: 0 4px; border-radius: 2px; font-weight: bold; color: #854d0e; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .citation { display: block; margin-top: 4px; font-size: 0.75rem; color: #6b7280; font-style: italic; border-left: 2px solid #cbd5e1; padding-left: 6px; }
+        .info-btn { color: #3b82f6; margin-left: 6px; font-size: 0.9em; transition: transform 0.2s; }
+        .info-btn:hover { transform: scale(1.2); color: #1d4ed8; }
+        
+        /* Animation cho bảng thông tin */
+        .knowledge-box { transition: all 0.3s ease-in-out; border-left: 4px solid #f59e0b; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen pb-10">
+
+    <!-- Header -->
+    <header class="bg-blue-900 text-white shadow-xl sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-xl md:text-2xl font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-calculator"></i>
+                    Tính Toán Giao Thông Thang Máy
+                </h1>
+                <p class="text-xs text-blue-200 mt-1">Tuân thủ QCVN 04:2021/BXD, TCVN 6395:2008</p>
+            </div>
+            <div class="flex gap-2">
+                 <button onclick="window.print()" class="bg-blue-700 hover:bg-blue-600 text-white px-3 py-2 rounded text-sm font-medium transition shadow">
+                    <i class="fa-solid fa-print mr-1"></i> In
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6 grid lg:grid-cols-12 gap-6">
+        
+        <!-- Cột Trái: Nhập Liệu (Chiếm 4 phần) -->
+        <div class="lg:col-span-4 space-y-4">
+            
+            <!-- 1. Thông số Tòa nhà -->
+            <div class="bg-white p-4 rounded-lg shadow-sm border-t-4 border-blue-600 relative group">
+                <h2 class="section-title"><i class="fa-solid fa-building"></i> 1. Tòa nhà & Công năng</h2>
+                <div class="space-y-3">
+                    <div onclick="showInfo('type')" class="cursor-pointer">
+                        <label class="input-label">Loại công trình <i class="fa-solid fa-circle-info info-btn"></i></label>
+                        <select id="b-type" class="input-field" onchange="updateDefaults()">
+                            <option value="office">Văn phòng (Office) - Cao ốc</option>
+                            <option value="residential">Chung cư (Residential)</option>
+                            <option value="hotel">Khách sạn (Hotel)</option>
+                            <option value="hospital">Bệnh viện (Hospital)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div onclick="showInfo('floors')">
+                            <label class="input-label">Số tầng <i class="fa-solid fa-circle-info info-btn"></i></label>
+                            <input type="number" id="b-floors" value="20" class="input-field focus:bg-blue-50">
+                        </div>
+                        <div onclick="showInfo('floorHeight')">
+                            <label class="input-label">Chiều cao tầng <i class="fa-solid fa-circle-info info-btn"></i></label>
+                            <input type="number" id="b-floor-height" value="3.3" step="0.1" class="input-field focus:bg-blue-50">
+                        </div>
+                    </div>
+                    <div id="area-input-group" onclick="showInfo('area')">
+                        <label class="input-label">Diện tích sàn (m²) <i class="fa-solid fa-circle-info info-btn"></i></label>
+                        <input type="number" id="b-area" value="1000" class="input-field focus:bg-blue-50">
+                    </div>
+                    <div id="unit-input-group" class="hidden" onclick="showInfo('units')">
+                        <label class="input-label">Số căn hộ/tầng <i class="fa-solid fa-circle-info info-btn"></i></label>
+                        <input type="number" id="b-units" value="12" class="input-field focus:bg-blue-50">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Thông số Nhân khẩu -->
+            <div class="bg-white p-4 rounded-lg shadow-sm border-t-4 border-green-600">
+                <h2 class="section-title"><i class="fa-solid fa-users"></i> 2. Mật độ & Mục tiêu</h2>
+                <div class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div onclick="showInfo('density')">
+                            <label class="input-label" id="density-label">Mật độ <i class="fa-solid fa-circle-info info-btn"></i></label>
+                            <input type="number" id="t-density" value="12" class="input-field focus:bg-green-50">
+                        </div>
+                        <div onclick="showInfo('absent')">
+                            <label class="input-label">Vắng mặt (%) <i class="fa-solid fa-circle-info info-btn"></i></label>
+                            <input type="number" id="t-absent" value="15" class="input-field focus:bg-green-50">
+                        </div>
+                    </div>
+                    <div onclick="showInfo('hc')">
+                        <label class="input-label text-red-700">Mục tiêu HC 5 phút (%) <i class="fa-solid fa-circle-info info-btn"></i></label>
+                        <input type="number" id="t-target-hc" value="12" class="input-field font-bold text-red-600 focus:bg-red-50">
+                        <p class="text-xs text-gray-500 mt-1 italic" id="hc-recommend">Đề xuất: 11-15% (Văn phòng)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Cấu hình Thang máy -->
+            <div class="bg-white p-4 rounded-lg shadow-sm border-t-4 border-orange-600">
+                <h2 class="section-title"><i class="fa-solid fa-elevator"></i> 3. Cấu hình Thang</h2>
+                <div class="space-y-3">
+                    <div onclick="showInfo('load')">
+                        <label class="input-label">Tải trọng (Kg) <i class="fa-solid fa-circle-info info-btn"></i></label>
+                        <select id="e-load" class="input-field focus:bg-orange-50">
+                            <option value="630">630 kg (8 người)</option>
+                            <option value="900">900 kg (12 người)</option>
+                            <option value="1000" selected>1000 kg (13 người)</option>
+                            <option value="1150">1150 kg (15 người)</option>
+                            <option value="1350">1350 kg (18 người)</option>
+                            <option value="1600">1600 kg (21 người)</option>
+                        </select>
+                    </div>
+                    <div onclick="showInfo('speed')">
+                        <label class="input-label">Vận tốc (m/s) <i class="fa-solid fa-circle-info info-btn"></i></label>
+                        <select id="e-speed" class="input-field focus:bg-orange-50">
+                            <option value="1.0">1.0 m/s (Thấp tầng)</option>
+                            <option value="1.5">1.5 m/s</option>
+                            <option value="1.75">1.75 m/s (Tiêu chuẩn)</option>
+                            <option value="2.0">2.0 m/s</option>
+                            <option value="2.5" selected>2.5 m/s (Cao tầng)</option>
+                            <option value="3.0">3.0 m/s</option>
+                            <option value="4.0">4.0 m/s (Siêu cao tầng)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3" onclick="showInfo('door')">
+                        <div>
+                            <label class="input-label">Kiểu cửa</label>
+                            <select id="e-door-type" class="input-field focus:bg-orange-50">
+                                <option value="CO">Mở trung tâm (CO)</option>
+                                <option value="2S">Mở lùa (2S)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="input-label">Thời gian cửa (s) <i class="fa-solid fa-circle-info info-btn"></i></label>
+                            <input type="number" id="e-door-time" value="3.5" step="0.1" class="input-field focus:bg-orange-50">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button onclick="calculateDetailed()" class="w-full bg-gradient-to-r from-blue-700 to-blue-600 hover:from-blue-800 hover:to-blue-700 text-white font-bold py-3 rounded-lg shadow-md transition transform hover:-translate-y-1">
+                <i class="fa-solid fa-calculator mr-2"></i> TÍNH TOÁN NGAY
+            </button>
+        </div>
+
+        <!-- Cột Giữa: Bảng Kiến Thức (Chiếm 3 phần) - Mới -->
+        <div class="lg:col-span-3 space-y-4">
+             <div class="sticky top-24">
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-5 shadow-md knowledge-box">
+                    <h3 class="font-bold text-yellow-800 text-lg mb-3 flex items-center">
+                        <i class="fa-solid fa-book-open mr-2"></i> Căn cứ & Tiêu chuẩn
+                    </h3>
+                    <div id="knowledge-content" class="text-sm text-gray-700 space-y-3 leading-relaxed">
+                        <p class="italic text-gray-500">
+                            <i class="fa-solid fa-arrow-pointer"></i> Nhấn vào nút (i) hoặc chọn ô nhập liệu để xem căn cứ pháp lý & kỹ thuật cụ thể.
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Tóm tắt đầu vào nhanh -->
+                <div class="mt-4 bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                    <h4 class="text-xs font-bold text-gray-400 uppercase mb-2">Thông số hiện tại</h4>
+                    <ul class="text-xs space-y-2 text-gray-600">
+                        <li class="flex justify-between"><span>Dân số ước tính:</span> <span class="font-bold" id="quick-pop">-</span></li>
+                        <li class="flex justify-between"><span>Hành trình:</span> <span class="font-bold" id="quick-height">-</span></li>
+                    </ul>
+                </div>
+             </div>
+        </div>
+
+        <!-- Cột Phải: Kết Quả (Chiếm 5 phần) -->
+        <div class="lg:col-span-5 space-y-6">
+            
+            <!-- Kết quả tổng quan -->
+            <div class="bg-white rounded-lg shadow-md overflow-hidden border border-gray-200">
+                <div class="bg-gray-800 text-white p-4 flex justify-between items-center">
+                    <h3 class="font-bold text-lg">Kết Quả Phân Tích</h3>
+                    <span id="status-badge" class="bg-gray-500 text-xs px-2 py-1 rounded font-bold uppercase">Chờ tính</span>
+                </div>
+                <div class="p-6">
+                    <div class="flex flex-col items-center justify-center mb-6">
+                        <p class="text-sm text-gray-500 mb-1 uppercase tracking-wider">Số lượng thang đề xuất</p>
+                        <div class="flex items-baseline gap-2">
+                            <span class="text-7xl font-extrabold text-blue-700" id="res-quantity">-</span>
+                            <span class="text-xl font-medium text-gray-600">Thang</span>
+                        </div>
+                        <div id="res-alert" class="hidden mt-2 text-xs font-bold px-3 py-1 bg-red-100 text-red-700 rounded-full">
+                            Không đạt tiêu chuẩn!
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4 bg-gray-50 p-4 rounded-lg">
+                        <div class="flex justify-between items-center pb-2 border-b border-gray-200">
+                            <span class="text-gray-600 text-sm">Năng lực vận chuyển 5 phút:</span>
+                            <div class="text-right">
+                                <span class="font-bold text-xl text-blue-600" id="res-hc">0 %</span>
+                                <div class="text-xs text-gray-400">Yêu cầu: > <span id="req-hc-display">12</span>%</div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center pt-1">
+                            <span class="text-gray-600 text-sm">Thời gian chờ (Interval):</span>
+                            <div class="text-right">
+                                <span class="font-bold text-xl text-green-600" id="res-interval">0 s</span>
+                                <div class="text-xs text-gray-400">Tốt nhất: < 35s</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chi tiết kỹ thuật -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-700 text-sm mb-2">Thông số RTT</h4>
+                    <ul class="text-xs space-y-2 text-gray-600">
+                        <li class="flex justify-between"><span>Thời gian 1 vòng:</span> <span class="font-mono font-bold" id="ana-rtt">0 s</span></li>
+                        <li class="flex justify-between"><span>Số điểm dừng/vòng:</span> <span class="font-mono" id="ana-stops">0</span></li>
+                        <li class="flex justify-between"><span>Tải thực tế (80%):</span> <span class="font-mono" id="ana-load">0 người</span></li>
+                    </ul>
+                </div>
+                <div class="bg-white p-4 rounded-lg shadow-sm border border-gray-200">
+                    <h4 class="font-bold text-gray-700 text-sm mb-2">Đánh giá</h4>
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1"><span>Đáp ứng HC%:</span> <span id="val-hc-bar">0%</span></div>
+                            <div class="w-full bg-gray-200 rounded-full h-1.5"><div id="bar-hc" class="bg-blue-600 h-1.5 rounded-full" style="width: 0%"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1"><span>Chất lượng (Interval):</span> <span id="val-int-bar">--</span></div>
+                            <div class="w-full bg-gray-200 rounded-full h-1.5"><div id="bar-int" class="bg-green-500 h-1.5 rounded-full" style="width: 0%"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-blue-50 p-4 rounded-lg border border-blue-100 text-sm text-blue-800">
+                <h4 class="font-bold mb-1"><i class="fa-solid fa-lightbulb text-yellow-500"></i> Lời khuyên tối ưu:</h4>
+                <div id="optimization-tips" class="italic">Vui lòng nhập thông số và bấm tính toán.</div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- 1. KNOWLEDGE BASE DATA (CẬP NHẬT CĂN CỨ PHÁP LÝ CHI TIẾT) ---
+        const KNOWLEDGE_BASE = {
+            'type': `<h4 class="font-bold mb-2">Phân loại & Quy định bố trí</h4>
+                     <ul class="list-disc pl-4 mt-2 space-y-2">
+                        <li><strong>Chung cư:</strong>
+                            <p>Theo <span class="highlight-text">QCVN 04:2021/BXD, Mục 2.4.2</span>: Nhà chung cư từ 5 tầng trở lên phải có tối thiểu 1 thang máy; từ 10 tầng trở lên phải có tối thiểu 2 thang máy.</p>
+                        </li>
+                        <li><strong>Thang Chữa cháy (Fireman Lift):</strong>
+                            <p>Theo <span class="highlight-text">QCVN 06:2022/BXD, Mục A.2.1</span>: Trong mỗi khoang cháy của nhà có chiều cao PCCC > 28m, phải bố trí ít nhất 1 thang máy chữa cháy.</p>
+                        </li>
+                     </ul>`,
+            
+            'floors': `<h4 class="font-bold mb-2">Số tầng phục vụ (Stops)</h4>
+                       <p>Số điểm dừng thực tế ảnh hưởng đến RTT (Round Trip Time).</p>
+                       <p class="citation">Tham khảo: ISO 8100-32:2020 (Planning and selection of passenger lifts)</p>
+                       <p class="mt-2 text-xs">Lưu ý: Bao gồm cả tầng hầm nếu thang máy phục vụ xuống hầm.</p>`,
+            
+            'floorHeight': `<h4 class="font-bold mb-2">Chiều cao tầng (Floor Height)</h4>
+                            <p>Tham số đầu vào để tính hành trình (Travel Height).</p>
+                            <p class="citation">Tham khảo: TCVN 4451:2012 (Nhà ở - Nguyên tắc cơ bản để thiết kế)</p>
+                            <ul class="list-disc pl-4 mt-1 text-xs">
+                                <li>Chung cư: 3.0m - 3.6m</li>
+                                <li>Văn phòng: 3.3m - 4.5m</li>
+                            </ul>`,
+
+            'area': `<h4 class="font-bold mb-2">Diện tích sàn sử dụng (Net Floor Area)</h4>
+                     <p>Dùng để ước tính dân số khi chưa có layout bố trí nội thất.</p>
+                     <p class="citation">Theo CIBSE Guide D:2020, Mục 2.3 (Population)</p>
+                     <p class="mt-1">Thông thường NFA = 80% GFA (Gross Floor Area).</p>`,
+
+            'units': `<h4 class="font-bold mb-2">Đơn vị ở (Căn hộ/Phòng)</h4>
+                      <p>Cơ sở tính toán dân số cho công trình cư trú.</p>
+                      <p class="citation">Tham khảo: QCVN 04:2021/BXD, Mục 2.2 (Yêu cầu về quy hoạch - Kiến trúc)</p>`,
+
+            'density': `<h4 class="font-bold mb-2">Mật độ dân số (Occupancy Density)</h4>
+                        <ul class="list-disc pl-4 mt-2 space-y-2">
+                            <li><strong>Văn phòng:</strong> <span class="highlight-text">10 - 12 m²/người</span>.
+                                <span class="citation">Nguồn: CIBSE Guide D:2020, Table 1.1</span>
+                            </li>
+                            <li><strong>Chung cư:</strong> <span class="highlight-text">Trung bình 3.5 người/căn</span> (hoặc tính theo số phòng ngủ: 1 người/phòng ngủ đơn, 2 người/phòng ngủ đôi).
+                                <span class="citation">Nguồn: Dữ liệu tính toán thiết kế phổ biến tại VN</span>
+                            </li>
+                        </ul>`,
+
+            'absent': `<h4 class="font-bold mb-2">Hệ số vắng mặt (Absenteeism)</h4>
+                       <p>Tỷ lệ phần trăm người cư trú không có mặt tại tòa nhà hoặc không sử dụng thang máy trong giờ cao điểm.</p>
+                       <p class="citation">Nguồn: CIBSE Guide D:2020</p>
+                       <p>Thường áp dụng: 15-20% cho văn phòng.</p>`,
+
+            'hc': `<h4 class="font-bold mb-2">Năng lực vận chuyển 5 phút (HC5%)</h4>
+                   <p>Chỉ tiêu thiết kế quan trọng nhất để đánh giá hệ thống thang máy.</p>
+                   <p class="citation">Tham khảo: CIBSE Guide D:2020, Table 3.2 (Design Criteria)</p>
+                   <ul class="list-disc pl-4 mt-2 space-y-1">
+                       <li>Văn phòng Hạng A: 12% - 15%</li>
+                       <li>Văn phòng Hạng B: 11% - 13%</li>
+                       <li>Chung cư: 5% - 7.5%</li>
+                       <li>Khách sạn 5 sao: 10% - 15%</li>
+                   </ul>`,
+
+            'load': `<h4 class="font-bold mb-2">Tải trọng định mức (Rated Load)</h4>
+                     <ul class="list-disc pl-4 mt-2 space-y-2">
+                         <li><strong>Quy đổi số người:</strong>
+                             <span class="highlight-text">TCVN 6395:2008, Bảng 1</span> quy định tải trọng và số người tương ứng (Ví dụ: 630kg/8 người, 1000kg/13 người).
+                         </li>
+                         <li><strong>Thang chữa cháy:</strong>
+                             <span class="highlight-text">QCVN 06:2022/BXD, Mục A.2.5</span>: Tải trọng không nhỏ hơn 630kg, kích thước cabin tối thiểu 1100mm x 1400mm.
+                         </li>
+                     </ul>`,
+
+            'speed': `<h4 class="font-bold mb-2">Vận tốc (Rated Speed)</h4>
+                      <p>Không có quy định cứng trong QCVN, nhưng tuân theo khuyến cáo thiết kế để đảm bảo thời gian chờ.</p>
+                      <p class="citation">Tham khảo: TCVN 9330:2012 (Hướng dẫn thiết kế)</p>
+                      <ul class="list-disc pl-4 mt-1">
+                          <li>Cao ốc > 30 tầng: Nên dùng v ≥ 3.0 m/s.</li>
+                          <li>Chung cư trung bình: 1.75 - 2.5 m/s.</li>
+                      </ul>`,
+
+            'door': `<h4 class="font-bold mb-2 text-orange-700">Thời gian cửa (Door Times)</h4>
+                     <p>Thông số quan trọng tính toán RTT.</p>
+                     <p class="citation">Tham khảo: CIBSE Guide D, Table 3.4 (Typical door times)</p>
+                     <div class="mt-2 text-sm bg-orange-50 p-2 rounded">
+                        <strong>Công thức tính RTT:</strong><br>
+                        Tổng thời gian cửa = (Thời gian mở + Thời gian đóng + Thời gian trễ) x Số lần dừng.
+                     </div>
+                     <p class="mt-2">Lưu ý: Cửa mở trung tâm (CO) luôn có hiệu suất cao hơn cửa mở lùa (2S) khoảng 10-15% về thời gian.</p>`
+        };
+
+        // --- 2. LOGIC & DEFAULTS ---
+        const DEFAULTS = {
+            office: { density: 12, label: "m²/người", hc: 12, absent: 15, areaInput: true, recSpeed: 2.5, recLoad: 1350 },
+            residential: { density: 3.5, label: "người/căn", hc: 6, absent: 0, areaInput: false, recSpeed: 2.0, recLoad: 1000 },
+            hotel: { density: 2.0, label: "người/phòng", hc: 11, absent: 0, areaInput: false, recSpeed: 2.5, recLoad: 1150 },
+            hospital: { density: 2.0, label: "người/giường", hc: 12, absent: 0, areaInput: false, recSpeed: 1.75, recLoad: 1600 }
+        };
+
+        function showInfo(key) {
+            const content = KNOWLEDGE_BASE[key];
+            if (content) {
+                const box = document.getElementById('knowledge-content');
+                // Hiệu ứng fade nhẹ
+                box.style.opacity = 0;
+                setTimeout(() => {
+                    box.innerHTML = content;
+                    box.style.opacity = 1;
+                }, 150);
+            }
+        }
+
+        function updateDefaults() {
+            const type = document.getElementById('b-type').value;
+            const config = DEFAULTS[type];
+
+            // Update inputs
+            document.getElementById('t-density').value = config.density;
+            document.getElementById('density-label').innerHTML = `Mật độ (${config.label}) <i class="fa-solid fa-circle-info info-btn"></i>`;
+            document.getElementById('t-target-hc').value = config.hc;
+            document.getElementById('t-absent').value = config.absent;
+            document.getElementById('hc-recommend').innerText = `Đề xuất: ${config.hc-1}-${config.hc+2}% cho loại hình này`;
+            document.getElementById('req-hc-display').innerText = config.hc;
+            
+            // Suggest specs
+            document.getElementById('e-speed').value = config.recSpeed;
+            document.getElementById('e-load').value = config.recLoad;
+
+            // Toggle Input Method
+            if (config.areaInput) {
+                document.getElementById('area-input-group').classList.remove('hidden');
+                document.getElementById('unit-input-group').classList.add('hidden');
+            } else {
+                document.getElementById('area-input-group').classList.add('hidden');
+                document.getElementById('unit-input-group').classList.remove('hidden');
+            }
+            
+            showInfo('type');
+        }
+
+        function calculateDetailed() {
+            // ... (Logic tính toán giữ nguyên như phiên bản trước, chỉ cập nhật UI) ...
+            
+            // 1. Gather Inputs
+            const type = document.getElementById('b-type').value;
+            const floors = parseInt(document.getElementById('b-floors').value);
+            const floorHeight = parseFloat(document.getElementById('b-floor-height').value);
+            const density = parseFloat(document.getElementById('t-density').value);
+            const absentRate = parseFloat(document.getElementById('t-absent').value) / 100;
+            const targetHC = parseFloat(document.getElementById('t-target-hc').value);
+            
+            const ratedLoad = parseInt(document.getElementById('e-load').value);
+            const speed = parseFloat(document.getElementById('e-speed').value);
+            const doorTime = parseFloat(document.getElementById('e-door-time').value);
+
+            // 2. Population
+            let population = 0;
+            if (DEFAULTS[type].areaInput) {
+                const area = parseFloat(document.getElementById('b-area').value);
+                population = (area * floors) / density;
+            } else {
+                const units = parseFloat(document.getElementById('b-units').value);
+                population = units * floors * density;
+            }
+            population = Math.ceil(population * (1 - absentRate));
+
+            // Quick display update
+            document.getElementById('quick-pop').innerText = population.toLocaleString() + " người";
+            document.getElementById('quick-height').innerText = (floors * floorHeight).toFixed(1) + " m";
+
+            // 3. RTT Calc
+            const maxPersons = ratedLoad / 75;
+            const practicalPersons = maxPersons * 0.8; 
+            const travelHeight = floors * floorHeight;
+            const S = floors * (1 - Math.pow((1 - 1/floors), practicalPersons)); // Probable stops
+            
+            const t_flight = (2 * travelHeight) / speed;
+            const t_door_cycle = doorTime + 2.0; 
+            const t_start_stop = 2.0; 
+            const t_transfer = 2.5 * practicalPersons;
+            
+            const RTT = t_flight + (S * (t_door_cycle + t_start_stop)) + t_transfer;
+
+            // 4. Results
+            const hcPerLift_Pers = (300 / RTT) * practicalPersons;
+            const hcRequired_Pers = population * (targetHC / 100);
+            
+            let numLifts = Math.ceil(hcRequired_Pers / hcPerLift_Pers);
+            if (numLifts < 1) numLifts = 1;
+            
+            // Adjust results based on numLifts
+            const systemHC_Pers = numLifts * hcPerLift_Pers;
+            const systemHC_Percent = (systemHC_Pers / population) * 100;
+            const interval = RTT / numLifts;
+
+            // 5. Render
+            document.getElementById('res-quantity').innerText = numLifts;
+            document.getElementById('res-hc').innerText = systemHC_Percent.toFixed(1) + "%";
+            document.getElementById('res-interval').innerText = interval.toFixed(1) + " s";
+            document.getElementById('ana-rtt').innerText = RTT.toFixed(1) + " s";
+            document.getElementById('ana-stops').innerText = S.toFixed(1);
+            document.getElementById('ana-load').innerText = practicalPersons.toFixed(1) + " người";
+
+            document.getElementById('status-badge').className = "bg-green-600 text-white px-2 py-1 rounded font-bold uppercase text-xs";
+            document.getElementById('status-badge').innerText = "Đã tính xong";
+
+            // Visual Bars
+            const hcBar = Math.min(systemHC_Percent / targetHC * 100, 100);
+            document.getElementById('bar-hc').style.width = hcBar + "%";
+            document.getElementById('bar-hc').className = systemHC_Percent >= targetHC ? "bg-green-500 h-1.5 rounded-full" : "bg-red-500 h-1.5 rounded-full";
+            document.getElementById('val-hc-bar').innerText = systemHC_Percent >= targetHC ? "Đạt" : "Thấp";
+            document.getElementById('val-hc-bar').className = systemHC_Percent >= targetHC ? "font-bold text-green-600" : "font-bold text-red-600";
+
+            let intScore = 0;
+            let intColor = "";
+            let intText = "";
+            if (interval <= 35) { intScore = 100; intColor = "bg-green-500"; intText = "Xuất sắc"; }
+            else if (interval <= 50) { intScore = 75; intColor = "bg-blue-500"; intText = "Tốt"; }
+            else if (interval <= 60) { intScore = 50; intColor = "bg-yellow-500"; intText = "Chấp nhận"; }
+            else { intScore = 25; intColor = "bg-red-500"; intText = "Chậm"; }
+            
+            document.getElementById('bar-int').style.width = intScore + "%";
+            document.getElementById('bar-int').className = intColor + " h-1.5 rounded-full";
+            document.getElementById('val-int-bar').innerText = intText;
+
+            // Alert logic
+            const alertBox = document.getElementById('res-alert');
+            if (systemHC_Percent < targetHC || interval > 60) {
+                alertBox.classList.remove('hidden');
+                alertBox.innerText = interval > 60 ? "Cảnh báo: Thời gian chờ quá lâu!" : "Cảnh báo: Không đủ công suất tải!";
+            } else {
+                alertBox.classList.add('hidden');
+            }
+
+            // Tips
+            let tips = [];
+            if (interval > 50) tips.push("Thời gian chờ hơi lâu. Hãy thử tăng số lượng thang hoặc tăng tốc độ.");
+            if (systemHC_Percent < targetHC) tips.push("Công suất chưa đạt. Cân nhắc tăng tải trọng thang (ví dụ từ 1000kg lên 1350kg).");
+            if (systemHC_Percent > targetHC * 1.4) tips.push("Hệ thống đang dư thừa công suất. Có thể giảm bớt 1 thang để tiết kiệm chi phí đầu tư.");
+            if (tips.length === 0) tips.push("Cấu hình này rất tối ưu! Đảm bảo cân bằng giữa chi phí và hiệu năng.");
+            
+            document.getElementById('optimization-tips').innerHTML = tips.map(t => `<p class="mb-1"><i class="fa-solid fa-check mr-1"></i> ${t}</p>`).join('');
+        }
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            updateDefaults();
+            // Default show Type info
+            showInfo('type');
+        });
+    </script>
+</body>
+</html>
